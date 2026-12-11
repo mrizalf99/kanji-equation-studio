@@ -62,14 +62,14 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
       setElapsedSec(0);
     }
 
-    await new Promise((r) => setTimeout(r, 260));
+    await new Promise((r) => setTimeout(r, 240));
 
     try {
       if (arenaRef.current && document.fullscreenEnabled && !document.fullscreenElement) {
         await arenaRef.current.requestFullscreen();
       }
     } catch {
-      // Lanjutkan di tengah layar bila fullscreen browser diblokir
+      // Di banyak browser HP, overlay fixed min-h-dvh tetap memberi tampilan layar penuh yang sama
     }
 
     setIsFullscreenMode(true);
@@ -83,7 +83,7 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
     setCurtainLabel("Kembali ke halaman utama...");
     setIsTransitioning(true);
 
-    await new Promise((r) => setTimeout(r, 240));
+    await new Promise((r) => setTimeout(r, 220));
     setIsFullscreenMode(false);
 
     try {
@@ -94,7 +94,7 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
       // Abaikan jika sudah keluar
     }
 
-    await new Promise((r) => setTimeout(r, 140));
+    await new Promise((r) => setTimeout(r, 120));
     setIsTransitioning(false);
   };
 
@@ -158,7 +158,6 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
 
   return (
     <div ref={arenaRef} className="theme-app relative space-y-6 overflow-x-clip">
-      {/* Layar transisi geser halus saat masuk / keluar fullscreen */}
       <AnimatePresence>
         {isTransitioning && (
           <motion.div
@@ -166,11 +165,11 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
             initial={{ x: "100%", opacity: 0.85 }}
             animate={{ x: "0%", opacity: 1 }}
             exit={{ x: "-100%", opacity: 0.85 }}
-            transition={{ duration: 0.34, ease: FLUID_EASE }}
-            className="theme-elevated fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 px-6 text-center"
+            transition={{ duration: 0.32, ease: FLUID_EASE }}
+            className="theme-elevated fixed inset-0 z-50 flex flex-col items-center justify-center gap-2 px-6 text-center"
           >
-            <div className="theme-accent-text text-xs font-bold uppercase tracking-[0.22em]">KANJI EQUATION STUDIO</div>
-            <div className="text-xl font-bold sm:text-2xl">{curtainLabel}</div>
+            <div className="theme-accent-text text-[11px] font-bold uppercase tracking-[0.2em]">KANJI EQUATION STUDIO</div>
+            <div className="text-lg font-bold sm:text-2xl">{curtainLabel}</div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -183,17 +182,17 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
               const isSelected = quest.id === activeQuest.id;
 
               return (
-                <div key={quest.id} className={`flex flex-col justify-between rounded-3xl border p-5 transition-colors duration-300 ${isSelected ? "theme-elevated" : "theme-surface"}`}>
+                <div key={quest.id} className={`flex flex-col justify-between rounded-3xl border p-4 transition-colors duration-300 sm:p-5 ${isSelected ? "theme-elevated" : "theme-surface"}`}>
                   <div>
                     <div className="flex items-center justify-between text-xs font-bold">
                       <span className="theme-accent-text">+{quest.xpReward} XP</span>
                       <span className={done ? "text-emerald-500" : "theme-faint"}>{done ? "✓ Selesai" : `${quest.questions.length} Soal`}</span>
                     </div>
-                    <h3 className="mt-2 text-lg font-extrabold">{quest.title}</h3>
+                    <h3 className="mt-2 text-base font-extrabold sm:text-lg">{quest.title}</h3>
                     <p className="theme-muted mt-1 text-xs leading-relaxed">{quest.subtitle}</p>
                   </div>
 
-                  <button type="button" onClick={() => enterFullscreenPractice(quest.id, true)} className="theme-accent-btn mt-5 w-full rounded-2xl px-4 py-3 text-sm font-bold transition-colors duration-200 active:scale-[0.98]">
+                  <button type="button" onClick={() => enterFullscreenPractice(quest.id, true)} className="theme-accent-btn mt-4 w-full rounded-2xl px-4 py-3 text-xs font-bold transition-colors duration-200 active:scale-[0.98] sm:text-sm">
                     ⛶ Mulai Latihan Soal (Fullscreen)
                   </button>
                 </div>
@@ -202,9 +201,9 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
           </div>
 
           {latestReport && (
-            <section className="theme-elevated rounded-3xl border p-6 transition-colors duration-300">
+            <section className="theme-elevated rounded-3xl border p-4 transition-colors duration-300 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-lg font-bold">📊 Analisa Tugas: {latestReport.title}</h3>
+                <h3 className="text-base font-bold sm:text-lg">📊 Analisa Tugas: {latestReport.title}</h3>
                 <div className="flex items-center gap-2">
                   <span className="theme-pill-active rounded-full border px-3 py-1 text-xs font-semibold">
                     +{latestReport.earnedXp} XP · {formatDuration(latestReport.durationSec)}
@@ -219,26 +218,26 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+              <div className="mt-4 grid grid-cols-3 gap-2.5 text-center sm:gap-3">
                 <div className="theme-surface rounded-2xl border p-3">
-                  <div className="theme-muted text-xs">Skor</div>
-                  <div className="mt-1 text-xl font-extrabold">
+                  <div className="theme-muted text-[11px] sm:text-xs">Skor</div>
+                  <div className="mt-1 text-lg font-extrabold sm:text-xl">
                     {latestReport.correctCount}/{latestReport.total}
                   </div>
                 </div>
                 <div className="theme-surface rounded-2xl border p-3">
-                  <div className="theme-muted text-xs">Akurasi</div>
-                  <div className="theme-accent-text mt-1 text-xl font-extrabold">{latestReport.accuracy}%</div>
+                  <div className="theme-muted text-[11px] sm:text-xs">Akurasi</div>
+                  <div className="theme-accent-text mt-1 text-lg font-extrabold sm:text-xl">{latestReport.accuracy}%</div>
                 </div>
                 <div className="theme-surface rounded-2xl border p-3">
-                  <div className="theme-muted text-xs">Waktu Pengerjaan</div>
-                  <div className="mt-1 text-xl font-extrabold">{formatDuration(latestReport.durationSec)}</div>
+                  <div className="theme-muted text-[11px] sm:text-xs">Waktu</div>
+                  <div className="mt-1 text-lg font-extrabold sm:text-xl">{formatDuration(latestReport.durationSec)}</div>
                 </div>
               </div>
 
               <div className="mt-4 space-y-2.5">
                 {latestReport.details.map((item, i) => (
-                  <div key={item.questionId} className={`rounded-2xl border p-3.5 text-sm ${item.isCorrect ? "theme-feedback-ok" : "theme-feedback-err"}`}>
+                  <div key={item.questionId} className={`rounded-2xl border p-3 text-xs sm:p-3.5 sm:text-sm ${item.isCorrect ? "theme-feedback-ok" : "theme-feedback-err"}`}>
                     <div className="font-semibold">
                       {i + 1}. {item.isCorrect ? "Benar" : "Perlu Diulang"} — Jawaban Anda: <span className="underline">{item.userAnswer}</span>{" "}
                       {!item.isCorrect && (
@@ -257,49 +256,58 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
       ) : (
         <motion.div
           key="quest-fullscreen-stage"
-          initial={{ opacity: 0, x: 24 }}
+          initial={{ opacity: 0, x: 20 }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -24 }}
-          transition={{ duration: 0.36, ease: FLUID_EASE }}
-          className="theme-app flex min-h-screen w-full items-center justify-center px-4 py-8 sm:px-8"
+          exit={{ opacity: 0, x: -20 }}
+          transition={{ duration: 0.34, ease: FLUID_EASE }}
+          className="theme-app fixed inset-0 z-40 flex min-h-dvh w-full items-center justify-center overflow-y-auto px-3 py-5 sm:px-8 sm:py-8"
         >
-          <div className="mx-auto flex w-full max-w-6xl flex-col justify-center gap-5">
-            <div className="theme-elevated flex flex-wrap items-center justify-between gap-3 rounded-3xl border px-5 py-4">
-              <div>
-                <div className="theme-accent-text text-xs font-bold uppercase tracking-wider">MODE LATIHAN FULLSCREEN</div>
-                <h2 className="text-xl font-extrabold sm:text-2xl">{activeQuest.title}</h2>
+          <div className="mx-auto my-auto flex w-full max-w-6xl flex-col justify-center gap-4 sm:gap-5">
+            {/* Bar atas */}
+            <div className="theme-elevated flex items-center justify-between gap-2 rounded-2xl border px-4 py-3 sm:rounded-3xl sm:px-5 sm:py-4">
+              <div className="min-w-0">
+                <div className="theme-accent-text text-[10px] font-bold uppercase tracking-wider sm:text-xs">MODE LATIHAN FULLSCREEN</div>
+                <h2 className="truncate text-base font-extrabold sm:text-2xl">{activeQuest.title}</h2>
               </div>
 
-              <div className="flex items-center gap-3">
-                <div className="theme-pill-active rounded-2xl border px-4 py-2 text-center">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider opacity-75">Waktu</div>
-                  <div className="font-mono text-xl font-extrabold sm:text-2xl">{formatDuration(elapsedSec)}</div>
+              <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                <div className="theme-pill-active rounded-xl border px-3 py-1.5 text-center sm:rounded-2xl sm:px-4 sm:py-2">
+                  <div className="text-[9px] font-semibold uppercase tracking-wider opacity-75 sm:text-[10px]">Waktu</div>
+                  <div className="font-mono text-base font-extrabold sm:text-2xl">{formatDuration(elapsedSec)}</div>
                 </div>
 
-                <button type="button" onClick={exitFullscreenPractice} className="theme-surface rounded-2xl border px-4 py-2.5 text-sm font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98]">
+                <button
+                  type="button"
+                  onClick={exitFullscreenPractice}
+                  className="theme-surface rounded-xl border px-3 py-2 text-xs font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98] sm:rounded-2xl sm:px-4 sm:py-2.5 sm:text-sm"
+                >
                   Keluar
                 </button>
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="theme-muted flex justify-between text-xs font-semibold">
+            {/* Progress bar */}
+            <div className="space-y-1">
+              <div className="theme-muted flex justify-between text-[11px] font-semibold sm:text-xs">
                 <span>
                   Terjawab {answeredCount} dari {totalQuestions} soal
                 </span>
                 <span>{progressPercent}%</span>
               </div>
-              <div className="theme-elevated h-2.5 w-full overflow-hidden rounded-full border">
+              <div className="theme-elevated h-2 w-full overflow-hidden rounded-full border sm:h-2.5">
                 <motion.div className="theme-accent-btn h-full rounded-full" initial={false} animate={{ width: `${progressPercent}%` }} transition={{ duration: 0.28, ease: FLUID_EASE }} />
               </div>
             </div>
 
-            <div className="grid items-center gap-6 lg:grid-cols-[260px_1fr]">
-              <aside className="theme-elevated rounded-3xl border p-4">
-                <div className="text-xs font-extrabold uppercase tracking-wider">Bank Soal</div>
-                <p className="theme-muted mt-1 text-xs">Klik kotak nomor untuk berpindah soal.</p>
+            {/* Bank Soal Kotak di Kiri (di HP menjadi baris kotak kompak di atas area soal) + Soal di Kanan */}
+            <div className="grid items-center gap-4 lg:grid-cols-[250px_1fr] lg:gap-6">
+              <aside className="theme-elevated rounded-2xl border p-3 sm:rounded-3xl sm:p-4">
+                <div className="flex items-center justify-between lg:block">
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider sm:text-xs">Bank Soal</div>
+                  <p className="theme-muted mt-0.5 hidden text-xs lg:block">Klik kotak nomor untuk berpindah soal.</p>
+                </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-5 lg:grid-cols-3">
+                <div className="mt-2.5 grid grid-cols-5 gap-2 lg:mt-4 lg:grid-cols-3 lg:gap-2.5">
                   {questions.map((q, idx) => {
                     const isCurrent = idx === currentIndex;
                     const ans = answers[q.id];
@@ -311,7 +319,7 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
                       boxStyle = isRight ? "border-emerald-600 bg-emerald-600 text-white" : "border-red-600 bg-red-600 text-white";
                     }
                     if (isCurrent) {
-                      boxStyle += " ring-2 ring-current ring-offset-2";
+                      boxStyle += " ring-2 ring-current ring-offset-1 sm:ring-offset-2";
                     }
 
                     return (
@@ -322,10 +330,10 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
                           triggerClickFeedback({ tone: "tap" });
                           setCurrentIndex(idx);
                         }}
-                        className={`flex h-14 flex-col items-center justify-center rounded-2xl border font-bold transition-colors duration-200 active:scale-[0.97] ${boxStyle}`}
+                        className={`flex h-11 flex-col items-center justify-center rounded-xl border font-bold transition-colors duration-200 active:scale-[0.97] sm:h-14 sm:rounded-2xl ${boxStyle}`}
                       >
-                        <span className="text-base">{idx + 1}</span>
-                        <span className="text-[10px] opacity-90">{isAnswered ? (isRight ? "Benar" : "Salah") : "Kosong"}</span>
+                        <span className="text-sm sm:text-base">{idx + 1}</span>
+                        <span className="hidden text-[10px] opacity-90 sm:block">{isAnswered ? (isRight ? "Benar" : "Salah") : "Kosong"}</span>
                       </button>
                     );
                   })}
@@ -339,21 +347,22 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -14 }}
                   transition={{ duration: 0.24, ease: FLUID_EASE }}
-                  className={`theme-card flex min-h-[420px] flex-col justify-between rounded-3xl border p-6 sm:p-9 ${recoilQuestionId === currentQuestion.id ? "soft-recoil" : ""}`}
+                  className={`theme-card flex flex-col justify-between rounded-2xl border p-4 sm:min-h-[400px] sm:rounded-3xl sm:p-8 ${recoilQuestionId === currentQuestion.id ? "soft-recoil" : ""}`}
                 >
                   <div>
-                    <div className="theme-faint flex items-center justify-between text-sm font-bold">
+                    <div className="theme-faint flex items-center justify-between text-xs font-bold sm:text-sm">
                       <span>
                         SOAL {currentIndex + 1} / {totalQuestions}
                       </span>
                       {hasAnsweredCurrent && <span className={isCurrentRight ? "text-emerald-500" : "theme-accent-text"}>{isCurrentRight ? "✓ Jawaban Benar" : "✕ Kurang Tepat"}</span>}
                     </div>
 
-                    <h3 className="mt-5 text-3xl font-extrabold leading-tight sm:text-5xl">{currentQuestion.prompt}</h3>
+                    {/* Font tidak terlalu besar di HP, besar di desktop */}
+                    <h3 className="mt-3 text-xl font-extrabold leading-snug sm:mt-5 sm:text-5xl sm:leading-tight">{currentQuestion.prompt}</h3>
 
-                    <p className="theme-muted mt-4 text-lg font-medium sm:text-xl">Petunjuk: {currentQuestion.hint}</p>
+                    <p className="theme-muted mt-2 text-xs font-medium sm:mt-4 sm:text-xl">Petunjuk: {currentQuestion.hint}</p>
 
-                    <div className="mt-8 grid gap-3.5 sm:grid-cols-2">
+                    <div className="mt-5 grid gap-2.5 sm:mt-8 sm:grid-cols-2 sm:gap-3.5">
                       {currentQuestion.options.map((opt) => {
                         const isSelectedOpt = pickedAnswer === opt;
                         const isCorrectOpt = opt === currentQuestion.answer;
@@ -374,7 +383,7 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
                             key={opt}
                             type="button"
                             onClick={() => handleChooseOption(currentQuestion, opt)}
-                            className={`rounded-2xl border px-5 py-4 text-left text-xl font-bold transition-colors duration-200 active:scale-[0.98] sm:text-2xl ${optStyle}`}
+                            className={`rounded-xl border px-4 py-3 text-left text-base font-bold transition-colors duration-200 active:scale-[0.98] sm:rounded-2xl sm:px-5 sm:py-4 sm:text-2xl ${optStyle}`}
                           >
                             {opt}
                           </button>
@@ -387,7 +396,7 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.22, ease: FLUID_EASE }}
-                        className={`mt-6 rounded-2xl border p-4 text-sm leading-relaxed sm:text-base ${isCurrentRight ? "theme-feedback-ok" : "theme-feedback-err"}`}
+                        className={`mt-4 rounded-xl border p-3 text-xs leading-relaxed sm:mt-6 sm:rounded-2xl sm:p-4 sm:text-base ${isCurrentRight ? "theme-feedback-ok" : "theme-feedback-err"}`}
                       >
                         <span className="font-extrabold">{isCurrentRight ? "Tepat sekali! " : `Jawaban yang tepat: ${currentQuestion.answer}. `}</span>
                         {currentQuestion.explanation}
@@ -395,7 +404,7 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
                     )}
                   </div>
 
-                  <div className="theme-subtle mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4">
+                  <div className="theme-subtle mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 sm:mt-8 sm:gap-3 sm:rounded-2xl sm:p-4">
                     <button
                       type="button"
                       disabled={currentIndex === 0}
@@ -403,12 +412,12 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
                         triggerClickFeedback({ tone: "tap" });
                         setCurrentIndex((prev) => Math.max(0, prev - 1));
                       }}
-                      className="theme-surface rounded-2xl border px-4 py-2.5 text-sm font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="theme-surface rounded-xl border px-3 py-2 text-xs font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:rounded-2xl sm:px-4 sm:py-2.5 sm:text-sm"
                     >
-                      ← Soal Sebelumnya
+                      ← Sebelumnya
                     </button>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3">
                       {currentIndex < totalQuestions - 1 && (
                         <button
                           type="button"
@@ -416,14 +425,14 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
                             triggerClickFeedback({ tone: "tap" });
                             setCurrentIndex((prev) => Math.min(totalQuestions - 1, prev + 1));
                           }}
-                          className="theme-elevated rounded-2xl border px-4 py-2.5 text-sm font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98]"
+                          className="theme-elevated rounded-xl border px-3 py-2 text-xs font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98] sm:rounded-2xl sm:px-4 sm:py-2.5 sm:text-sm"
                         >
-                          Soal Berikutnya →
+                          Berikutnya →
                         </button>
                       )}
 
-                      <button type="button" onClick={handleFinishQuest} className="theme-accent-btn rounded-2xl px-5 py-2.5 text-sm font-bold transition-colors duration-200 active:scale-[0.98]">
-                        Selesaikan &amp; Lihat Analisa
+                      <button type="button" onClick={handleFinishQuest} className="theme-accent-btn rounded-xl px-4 py-2 text-xs font-bold transition-colors duration-200 active:scale-[0.98] sm:rounded-2xl sm:px-5 sm:py-2.5 sm:text-sm">
+                        Selesai &amp; Analisa
                       </button>
                     </div>
                   </div>

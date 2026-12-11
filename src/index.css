@@ -48,7 +48,6 @@ html.dark {
   --err-text: #fecaca;
 }
 
-/* Gerakan koreksi sangat halus (tanpa getar kasar) saat salah pilih opsi */
 @keyframes soft-recoil {
   0% {
     transform: translateX(0);
@@ -68,6 +67,29 @@ html.dark {
   animation: soft-recoil 0.24s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
+.flashcard-scene {
+  perspective: 1400px;
+  touch-action: manipulation;
+}
+
+.flashcard-inner {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.flashcard-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flashcard-back {
+  transform: rotateY(180deg);
+}
+
 @layer base {
   body {
     background-color: var(--bg-app);
@@ -76,6 +98,11 @@ html.dark {
     transition:
       background-color 0.3s ease,
       color 0.3s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    touch-action: manipulation;
   }
 }
 
@@ -158,25 +185,4 @@ html.dark .theme-feedback-err {
   background-color: var(--err-bg);
   border-color: var(--err-border);
   color: var(--err-text);
-}
-.flashcard-scene {
-  perspective: 1400px;
-}
-
-.flashcard-inner {
-  position: relative;
-  transform-style: preserve-3d;
-}
-
-.flashcard-face {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-.flashcard-back {
-  transform: rotateY(180deg);
 }
