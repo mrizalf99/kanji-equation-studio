@@ -24,7 +24,49 @@ function buildRadicalDetail(radicalObj, fallbackKanjiItem) {
   };
 }
 
-const KanjiPosterCard = forwardRef(function KanjiPosterCard({ item, isFlipped, onFlip, hideMeaning, onSpeak, suppressFlipRef }, cardRef) {
+function FrontFormulaFace({ item, hideMeaning, isFlipped, isBackPreview = false }) {
+  return (
+    <div className={`flashcard-face theme-card physical-card-shadow flex flex-col justify-between rounded-2xl border p-4 sm:rounded-3xl sm:p-7 ${isBackPreview ? "" : isFlipped ? "pointer-events-none" : "pointer-events-auto"}`}>
+      <div className="theme-faint flex items-center justify-between text-[10px] font-bold uppercase tracking-wider sm:text-xs">
+        <span>SISI DEPAN · RUMUS &amp; CERITA</span>
+        <span>GESER ← / → ATAU KLIK BALIK</span>
+      </div>
+
+      <div className="my-auto py-2 text-center">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          <div className="theme-surface min-w-[82px] rounded-xl border px-3 py-2.5">
+            <div className="text-2xl font-bold sm:text-3xl">{item.leftRadical.char}</div>
+            <div className="theme-muted mt-0.5 text-xs font-medium">{item.leftRadical.meaningId}</div>
+          </div>
+
+          <span className="theme-faint text-xl font-bold">+</span>
+
+          <div className="theme-surface min-w-[82px] rounded-xl border px-3 py-2.5">
+            <div className="text-2xl font-bold sm:text-3xl">{item.rightRadical.char}</div>
+            <div className="theme-muted mt-0.5 text-xs font-medium">{item.rightRadical.meaningId}</div>
+          </div>
+
+          <span className="theme-faint text-xl font-bold">=</span>
+
+          <div className="theme-elevated min-w-[96px] rounded-xl border px-3.5 py-2.5">
+            <div className="theme-accent-text text-xs font-semibold">{item.hiragana.split(" / ")[0]}</div>
+            <div className="theme-accent-text text-4xl font-extrabold sm:text-5xl">{item.kanji}</div>
+            <div className="mt-0.5 text-xs font-bold">{hideMeaning ? "???" : item.meaningId}</div>
+          </div>
+        </div>
+
+        <p className="theme-muted mx-auto mt-4 max-w-xl text-xs leading-relaxed sm:text-sm">{item.story}</p>
+      </div>
+
+      <div className="theme-subtle flex items-center justify-between rounded-xl border px-3.5 py-2 text-[11px] font-semibold sm:rounded-2xl sm:px-4 sm:py-2.5 sm:text-xs">
+        <span className="theme-muted truncate">{hideMeaning ? "Arti disembunyikan" : `${item.meaningId} · ${item.meaningEn}`}</span>
+        <span className="theme-accent-text ml-2 shrink-0 font-bold">Balik untuk Penjelasan &amp; Radikal ↻</span>
+      </div>
+    </div>
+  );
+}
+
+const KanjiPosterCard = forwardRef(function KanjiPosterCard({ item, prevItem, nextItem, peekCardRef, isFlipped, onFlip, hideMeaning, onSpeak, suppressFlipRef }, cardRef) {
   const radicalDetails = useMemo(() => {
     const left = buildRadicalDetail(item.leftRadical, item);
     const right = buildRadicalDetail(item.rightRadical, item);
@@ -37,55 +79,41 @@ const KanjiPosterCard = forwardRef(function KanjiPosterCard({ item, isFlipped, o
   };
 
   return (
-    <div className="mx-auto w-full max-w-2xl select-none py-1">
+    <div className="relative mx-auto w-full max-w-2xl select-none py-1">
+      {/* Lapisan kartu di bawah saat digeser: diam di tempat tanpa animasi masuk */}
+      <div
+        ref={peekCardRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-1 z-10 h-[440px] w-full sm:h-[430px]"
+        style={{
+          opacity: 0,
+          transform: "translate3d(0px, 0px, 0)",
+        }}
+      >
+        {nextItem && (
+          <div data-peek-dir="next" className="h-full w-full">
+            <FrontFormulaFace item={nextItem} hideMeaning={hideMeaning} isFlipped={false} isBackPreview={true} />
+          </div>
+        )}
+        {prevItem && (
+          <div data-peek-dir="prev" className="hidden h-full w-full">
+            <FrontFormulaFace item={prevItem} hideMeaning={hideMeaning} isFlipped={false} isBackPreview={true} />
+          </div>
+        )}
+      </div>
+
+      {/* Kartu terdepan */}
       <div
         ref={cardRef}
         onClick={handleCardClick}
-        className="flashcard-scene cursor-grab active:cursor-grabbing"
+        className="flashcard-scene relative z-20 cursor-grab active:cursor-grabbing"
         style={{
           transform: "translate3d(0px, 0px, 0)",
           transition: "transform 0.16s ease-out",
         }}
       >
         <motion.div className="flashcard-inner h-[440px] w-full sm:h-[430px]" animate={{ rotateY: isFlipped ? 180 : 0 }} transition={{ duration: 0.38, ease: FLIP_EASE }}>
-          {/* SISI DEPAN */}
-          <div className={`flashcard-face theme-card physical-card-shadow flex flex-col justify-between rounded-2xl border p-4 sm:rounded-3xl sm:p-7 ${isFlipped ? "pointer-events-none" : "pointer-events-auto"}`}>
-            <div className="theme-faint flex items-center justify-between text-[10px] font-bold uppercase tracking-wider sm:text-xs">
-              <span>SISI DEPAN · RUMUS &amp; CERITA</span>
-              <span>GESER ← / → ATAU KLIK BALIK</span>
-            </div>
-
-            <div className="my-auto py-2 text-center">
-              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-                <div className="theme-surface min-w-[82px] rounded-xl border px-3 py-2.5">
-                  <div className="text-2xl font-bold sm:text-3xl">{item.leftRadical.char}</div>
-                  <div className="theme-muted mt-0.5 text-xs font-medium">{item.leftRadical.meaningId}</div>
-                </div>
-
-                <span className="theme-faint text-xl font-bold">+</span>
-
-                <div className="theme-surface min-w-[82px] rounded-xl border px-3 py-2.5">
-                  <div className="text-2xl font-bold sm:text-3xl">{item.rightRadical.char}</div>
-                  <div className="theme-muted mt-0.5 text-xs font-medium">{item.rightRadical.meaningId}</div>
-                </div>
-
-                <span className="theme-faint text-xl font-bold">=</span>
-
-                <div className="theme-elevated min-w-[96px] rounded-xl border px-3.5 py-2.5">
-                  <div className="theme-accent-text text-xs font-semibold">{item.hiragana.split(" / ")[0]}</div>
-                  <div className="theme-accent-text text-4xl font-extrabold sm:text-5xl">{item.kanji}</div>
-                  <div className="mt-0.5 text-xs font-bold">{hideMeaning ? "???" : item.meaningId}</div>
-                </div>
-              </div>
-
-              <p className="theme-muted mx-auto mt-4 max-w-xl text-xs leading-relaxed sm:text-sm">{item.story}</p>
-            </div>
-
-            <div className="theme-subtle flex items-center justify-between rounded-xl border px-3.5 py-2 text-[11px] font-semibold sm:rounded-2xl sm:px-4 sm:py-2.5 sm:text-xs">
-              <span className="theme-muted truncate">{hideMeaning ? "Arti disembunyikan" : `${item.meaningId} · ${item.meaningEn}`}</span>
-              <span className="theme-accent-text ml-2 shrink-0 font-bold">Balik untuk Penjelasan &amp; Radikal ↻</span>
-            </div>
-          </div>
+          <FrontFormulaFace item={item} hideMeaning={hideMeaning} isFlipped={isFlipped} />
 
           {/* SISI BELAKANG */}
           <div className={`flashcard-face flashcard-back theme-elevated physical-card-shadow flex flex-col justify-between rounded-2xl border p-4 sm:rounded-3xl sm:p-6 ${isFlipped ? "pointer-events-auto" : "pointer-events-none"}`}>

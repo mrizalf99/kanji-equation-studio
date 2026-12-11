@@ -82,6 +82,7 @@ export default function App() {
   const [isInstalled, setIsInstalled] = useState(false);
 
   const posterCardRef = useRef(null);
+  const peekCardRef = useRef(null);
   const suppressFlipRef = useRef(false);
   const toastTimerRef = useRef(null);
   const flipResetTimerRef = useRef(null);
@@ -175,12 +176,38 @@ export default function App() {
     }, 2600);
   };
 
-  const resetCardTransform = useCallback((instant = false) => {
-    const el = posterCardRef.current;
-    if (!el) return;
-    el.style.transition = instant ? "none" : "transform 0.16s ease-out";
-    el.style.transform = "translate3d(0px, 0px, 0)";
+  const setPeekDirection = useCallback((dirOrNull) => {
+    const peekEl = peekCardRef.current;
+    if (!peekEl) return;
+
+    if (!dirOrNull) {
+      peekEl.style.opacity = "0";
+      return;
+    }
+
+    const nextEl = peekEl.querySelector('[data-peek-dir="next"]');
+    const prevEl = peekEl.querySelector('[data-peek-dir="prev"]');
+
+    if (nextEl) {
+      nextEl.classList.toggle("hidden", dirOrNull !== "next");
+    }
+    if (prevEl) {
+      prevEl.classList.toggle("hidden", dirOrNull !== "prev");
+    }
+    peekEl.style.opacity = "1";
   }, []);
+
+  const resetCardTransform = useCallback(
+    (instant = false) => {
+      const el = posterCardRef.current;
+      if (el) {
+        el.style.transition = instant ? "none" : "transform 0.16s ease-out";
+        el.style.transform = "translate3d(0px, 0px, 0)";
+      }
+      setPeekDirection(null);
+    },
+    [setPeekDirection],
+  );
 
   const goToPoster = useCallback(
     (nextIdx) => {
@@ -310,6 +337,12 @@ export default function App() {
         const clampedDx = dx * 0.7;
         const tilt = Math.max(-5, Math.min(5, clampedDx * 0.025));
         posterCardRef.current.style.transform = `translate3d(${clampedDx}px, 0px, 0) rotate(${tilt}deg)`;
+
+        if (Math.abs(dx) > 6) {
+          setPeekDirection(dx > 0 ? "prev" : "next");
+        } else {
+          setPeekDirection(null);
+        }
       }
     };
 
@@ -350,7 +383,7 @@ export default function App() {
       window.removeEventListener("pointerup", onPointerEnd);
       window.removeEventListener("pointercancel", onPointerEnd);
     };
-  }, [activeTab, goToPoster, resetCardTransform]);
+  }, [activeTab, goToPoster, resetCardTransform, setPeekDirection]);
 
   const handleCardPointerDownCapture = (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -548,6 +581,7 @@ export default function App() {
                   <div onPointerDownCapture={handleCardPointerDownCapture} className="swipe-card-stage overflow-x-clip px-0.5 py-1">
                     <KanjiPosterCard
                       ref={posterCardRef}
+                      peekCardRef={peekCardRef}
                       item={currentPosterItem}
                       prevItem={prevPosterItem}
                       nextItem={nextPosterItem}
