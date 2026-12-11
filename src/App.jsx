@@ -9,6 +9,7 @@ import { triggerClickFeedback } from "./utils/tactileFeedback";
 const STORAGE_KEY = "kanji_equation_studio_v1";
 const THEME_STORAGE_KEY = "kanji_equation_studio_theme_v1";
 const TAB_EASE = [0.22, 1, 0.36, 1];
+const CARD_SWIPE_DISTANCE = 55;
 
 function getTodayKey() {
   return new Date().toISOString().slice(0, 10);
@@ -72,12 +73,25 @@ export default function App() {
   const [state, setState] = useState(loadInitialState);
   const [theme, setTheme] = useState(loadInitialTheme);
   const [activeTab, setActiveTab] = useState("cards");
+  const [posterIndex, setPosterIndex] = useState(0);
+  const [posterDir, setPosterDir] = useState(1);
+  const [isPosterFlipped, setIsPosterFlipped] = useState(false);
   const [hideMeaning, setHideMeaning] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [installPromptEvent, setInstallPromptEvent] = useState(null);
   const [isInstalled, setIsInstalled] = useState(false);
 
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [isDraggingCard, setIsDraggingCard] = useState(false);
+  const [suppressFlip, setSuppressFlip] = useState(false);
+
   const toastTimerRef = useRef(null);
+  const pointerStartRef = useRef({
+    x: 0,
+    y: 0,
+    active: false,
+    horizontalLocked: false,
+  });
 
   useEffect(() => {
     const root = document.documentElement;
@@ -217,6 +231,101 @@ export default function App() {
     });
   };
 
+  const totalPosters = DAILY_KANJI_SET.length;
+  const currentPosterItem = DAILY_KANJI_SET[posterIndex] || DAILY_KANJI_SET[0];
+  const nextPosterItem = DAILY_KANJI_SET[(posterIndex + 1) % totalPosters];
+
+  const goToPoster = (nextIdx, dir = 1) => {
+    triggerClickFeedback({ tone: "tap" });
+    setPosterDir(dir);
+    setIsPosterFlipped(false);
+    setPosterIndex((nextIdx + totalPosters) % totalPosters);
+  };
+
+  const handleFlipPoster = () => {
+    triggerClickFeedback({ tone: "tap" });
+    setIsPosterFlipped((prev) => !prev);
+  };
+
+  useEffect(() => {
+    if (activeTab !== "cards") return;
+
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        handleFlipPoster();
+      } else if (e.key === "ArrowRight") {
+        goToPoster(posterIndex + 1, 1);
+      } else if (e.key === "ArrowLeft") {
+        goToPoster(posterIndex - 1, -1);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  const handleCardPointerDownCapture = (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    pointerStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      active: true,
+      horizontalLocked: false,
+    };
+    setIsDraggingCard(false);
+    setSuppressFlip(false);
+  };
+
+  const handleCardPointerMoveCapture = (e) => {
+    const start = pointerStartRef.current;
+    if (!start.active) return;
+
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+
+    if (!start.horizontalLocked) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+        start.horizontalLocked = true;
+        setIsDraggingCard(true);
+      } else if (Math.abs(dy) > 14) {
+        start.active = false;
+        setDragOffsetX(0);
+        return;
+      }
+    }
+
+    if (start.horizontalLocked) {
+      setDragOffsetX(dx * 0.85);
+    }
+  };
+
+  const handleCardPointerUpCapture = (e) => {
+    const start = pointerStartRef.current;
+    if (!start.active) return;
+
+    const dx = e.clientX - start.x;
+    const wasHorizontal = start.horizontalLocked;
+
+    pointerStartRef.current = { x: 0, y: 0, active: false, horizontalLocked: false };
+    setIsDraggingCard(false);
+    setDragOffsetX(0);
+
+    if (wasHorizontal && Math.abs(dx) > 10) {
+      setSuppressFlip(true);
+      setTimeout(() => setSuppressFlip(false), 180);
+    }
+
+    if (dx < -CARD_SWIPE_DISTANCE) {
+      goToPoster(posterIndex + 1, 1);
+    } else if (dx > CARD_SWIPE_DISTANCE) {
+      goToPoster(posterIndex - 1, -1);
+    }
+  };
+
   const completedCount = state.completedQuests.length;
   const totalQuests = DAILY_QUESTS.length;
   const isDark = theme === "dark";
@@ -291,9 +400,9 @@ export default function App() {
           {toastMessage && (
             <motion.div
               key="toast-banner"
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -16 }}
               transition={{ duration: 0.2, ease: TAB_EASE }}
               className="theme-pill-active mt-4 rounded-2xl border px-4 py-3 text-xs font-semibold sm:text-sm"
             >
@@ -337,39 +446,120 @@ export default function App() {
               🧠 Flashcard Latihan
             </button>
           </div>
-
-          {activeTab === "cards" && (
-            <button
-              type="button"
-              onClick={() => {
-                triggerClickFeedback({ tone: "tap" });
-                setHideMeaning((prev) => !prev);
-              }}
-              className="theme-surface rounded-2xl border px-4 py-2.5 text-xs font-semibold transition-colors duration-200 hover:opacity-85 active:scale-[0.98]"
-            >
-              {hideMeaning ? "👁️ Tampilkan Arti" : "🙈 Mode Uji (Sembunyikan Arti)"}
-            </button>
-          )}
         </nav>
 
         <main className="mt-6">
           <AnimatePresence mode="wait">
             {activeTab === "cards" && (
-              <motion.section key="tab-cards" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: TAB_EASE }} className="grid gap-5 md:grid-cols-2">
-                {DAILY_KANJI_SET.map((item) => (
-                  <KanjiPosterCard key={item.id} item={item} hideMeaning={hideMeaning} onSpeak={handleSpeakJapanese} />
-                ))}
+              <motion.section key="tab-cards" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22, ease: TAB_EASE }} className="space-y-5 sm:space-y-6">
+                <div className="theme-elevated flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 transition-colors duration-300 sm:rounded-3xl sm:px-5 sm:py-4">
+                  <div>
+                    <div className="theme-accent-text text-[11px] font-bold uppercase tracking-wider sm:text-xs">KARTU VISUAL · {currentPosterItem.level}</div>
+                    <h2 className="text-base font-extrabold sm:text-xl">
+                      Kartu {posterIndex + 1} dari {totalPosters} · {currentPosterItem.kanji}
+                    </h2>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerClickFeedback({ tone: "tap" });
+                        setHideMeaning((prev) => !prev);
+                      }}
+                      className="theme-surface rounded-xl border px-3 py-2 text-xs font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98] sm:rounded-2xl sm:px-3.5"
+                    >
+                      {hideMeaning ? "👁️ Tampilkan Arti" : "🙈 Sembunyikan Arti"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSpeakJapanese(currentPosterItem.sample.jp)}
+                      className="theme-surface rounded-xl border px-3 py-2 text-xs font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98] sm:rounded-2xl sm:px-3.5"
+                    >
+                      🔊 Suara
+                    </button>
+                  </div>
+                </div>
+
+                {/* Pil navigasi Kanji (1. 飲 .. 10. 読) seperti pada gambar */}
+                <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:justify-center sm:gap-2">
+                  {DAILY_KANJI_SET.map((item, idx) => {
+                    const isCurrent = idx === posterIndex;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => goToPoster(idx, idx >= posterIndex ? 1 : -1)}
+                        className={`shrink-0 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors duration-200 active:scale-[0.97] sm:rounded-2xl sm:px-3.5 sm:py-2 ${
+                          isCurrent ? "theme-pill-active" : "theme-surface hover:opacity-85"
+                        }`}
+                      >
+                        {idx + 1}. {item.kanji}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* 1 kartu utama tampil + kartu berikutnya bisa digeser */}
+                <div className="mx-auto max-w-2xl">
+                  <div
+                    onPointerDownCapture={handleCardPointerDownCapture}
+                    onPointerMoveCapture={handleCardPointerMoveCapture}
+                    onPointerUpCapture={handleCardPointerUpCapture}
+                    onPointerCancelCapture={handleCardPointerUpCapture}
+                    className="swipe-card-stage overflow-x-clip px-0.5 py-1"
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div key={currentPosterItem.id} initial={{ opacity: 0, x: posterDir * 44 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: posterDir * -44 }} transition={{ duration: 0.22, ease: TAB_EASE }}>
+                        <KanjiPosterCard
+                          item={currentPosterItem}
+                          nextItem={nextPosterItem}
+                          isFlipped={isPosterFlipped}
+                          onFlip={handleFlipPoster}
+                          hideMeaning={hideMeaning}
+                          onSpeak={handleSpeakJapanese}
+                          dragOffsetX={dragOffsetX}
+                          isDragging={isDraggingCard}
+                          suppressFlip={suppressFlip}
+                        />
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between gap-2 pt-1 sm:mt-5">
+                    <button
+                      type="button"
+                      onClick={() => goToPoster(posterIndex - 1, -1)}
+                      className="theme-surface rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98] sm:rounded-2xl sm:px-4"
+                    >
+                      ← Sebelumnya
+                    </button>
+
+                    <span className="theme-faint text-xs font-semibold">
+                      Kartu {posterIndex + 1}/{totalPosters} · Geser ← / →
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => goToPoster(posterIndex + 1, 1)}
+                      className="theme-elevated rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98] sm:rounded-2xl sm:px-4"
+                    >
+                      Berikutnya →
+                    </button>
+                  </div>
+                </div>
               </motion.section>
             )}
 
             {activeTab === "quests" && (
-              <motion.section key="tab-quests" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: TAB_EASE }}>
+              <motion.section key="tab-quests" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22, ease: TAB_EASE }}>
                 <DailyQuestsPanel quests={DAILY_QUESTS} completedQuests={state.completedQuests} onCompleteQuest={handleCompleteQuest} />
               </motion.section>
             )}
 
             {activeTab === "flashcards" && (
-              <motion.section key="tab-flashcards" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: TAB_EASE }}>
+              <motion.section key="tab-flashcards" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22, ease: TAB_EASE }}>
                 <FlashcardDeckPanel kanjiList={DAILY_KANJI_SET} kanjiStats={state.kanjiStats} onRateFlashcard={handleRateFlashcard} onSpeak={handleSpeakJapanese} />
               </motion.section>
             )}
