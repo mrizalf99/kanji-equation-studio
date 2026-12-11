@@ -1,0 +1,182 @@
+@import "tailwindcss";
+
+:root {
+  --bg-app: #f9f6f0;
+  --bg-surface: #f9f6f0;
+  --bg-elevated: #eae2d3;
+  --bg-card: rgba(255, 253, 249, 0.9);
+  --bg-subtle: rgba(234, 226, 211, 0.62);
+  --border-main: #ddd3c2;
+  --border-soft: #e5dec9;
+  --text-main: #1c1917;
+  --text-muted: #57534e;
+  --text-faint: #78716c;
+  --accent: #b91c1c;
+  --accent-hover: #991b1b;
+  --pill-active-bg: #1c1917;
+  --pill-active-text: #f9f6f0;
+
+  --ok-bg: #ecfdf5;
+  --ok-border: rgba(4, 120, 87, 0.28);
+  --ok-text: #064e3b;
+  --err-bg: #fef2f2;
+  --err-border: rgba(185, 28, 28, 0.28);
+  --err-text: #7f1d1d;
+}
+
+html.dark {
+  --bg-app: #0e1117;
+  --bg-surface: #141923;
+  --bg-elevated: #1c2333;
+  --bg-card: rgba(22, 27, 38, 0.92);
+  --bg-subtle: rgba(28, 35, 51, 0.78);
+  --border-main: #2a3346;
+  --border-soft: #242d3f;
+  --text-main: #f3f4f6;
+  --text-muted: #cbd5e1;
+  --text-faint: #94a3b8;
+  --accent: #ef4444;
+  --accent-hover: #dc2626;
+  --pill-active-bg: #f3f4f6;
+  --pill-active-text: #0e1117;
+
+  --ok-bg: rgba(16, 185, 129, 0.15);
+  --ok-border: rgba(52, 211, 153, 0.35);
+  --ok-text: #a7f3d0;
+  --err-bg: rgba(239, 68, 68, 0.15);
+  --err-border: rgba(248, 113, 113, 0.35);
+  --err-text: #fecaca;
+}
+
+/* Gerakan koreksi sangat halus (tanpa getar kasar) saat salah pilih opsi */
+@keyframes soft-recoil {
+  0% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-3px);
+  }
+  65% {
+    transform: translateX(2px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.soft-recoil {
+  animation: soft-recoil 0.24s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-app);
+    color: var(--text-main);
+    font-family: "Noto Sans JP", "Inter", system-ui, sans-serif;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
+}
+
+.theme-app,
+html.dark .theme-app {
+  background-color: var(--bg-app);
+  color: var(--text-main);
+}
+
+.theme-surface,
+html.dark .theme-surface {
+  background-color: var(--bg-surface);
+  border-color: var(--border-main);
+  color: var(--text-main);
+}
+
+.theme-elevated,
+html.dark .theme-elevated {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-main);
+  color: var(--text-main);
+}
+
+.theme-card,
+html.dark .theme-card {
+  background-color: var(--bg-card);
+  border-color: var(--border-soft);
+  color: var(--text-main);
+}
+
+.theme-subtle,
+html.dark .theme-subtle {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-soft);
+  color: var(--text-main);
+}
+
+.theme-muted,
+html.dark .theme-muted {
+  color: var(--text-muted);
+}
+
+.theme-faint,
+html.dark .theme-faint {
+  color: var(--text-faint);
+}
+
+.theme-accent-text,
+html.dark .theme-accent-text {
+  color: var(--accent);
+}
+
+.theme-accent-btn,
+html.dark .theme-accent-btn {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+.theme-accent-btn:hover,
+html.dark .theme-accent-btn:hover {
+  background-color: var(--accent-hover);
+}
+
+.theme-pill-active,
+html.dark .theme-pill-active {
+  background-color: var(--pill-active-bg);
+  color: var(--pill-active-text);
+  border-color: var(--pill-active-bg);
+}
+
+.theme-feedback-ok,
+html.dark .theme-feedback-ok {
+  background-color: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-text);
+}
+
+.theme-feedback-err,
+html.dark .theme-feedback-err {
+  background-color: var(--err-bg);
+  border-color: var(--err-border);
+  color: var(--err-text);
+}
+.flashcard-scene {
+  perspective: 1400px;
+}
+
+.flashcard-inner {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.flashcard-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flashcard-back {
+  transform: rotateY(180deg);
+}
