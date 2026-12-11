@@ -81,11 +81,22 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === "dark") {
+    const isDarkTheme = theme === "dark";
+
+    if (isDarkTheme) {
       root.classList.add("dark");
     } else {
       root.classList.remove("dark");
     }
+
+    let metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (!metaTheme) {
+      metaTheme = document.createElement("meta");
+      metaTheme.setAttribute("name", "theme-color");
+      document.head.appendChild(metaTheme);
+    }
+    metaTheme.setAttribute("content", isDarkTheme ? "#0E1117" : "#F9F6F0");
+
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
