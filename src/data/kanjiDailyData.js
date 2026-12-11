@@ -276,7 +276,6 @@ export const DAILY_KANJI_SET = [
       meaningEn: "I talk with a friend.",
     },
   },
-  // 5 Kanji N5 tambahan
   {
     id: "taberu",
     kanji: "食",

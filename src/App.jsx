@@ -71,7 +71,7 @@ function loadInitialTheme() {
 export default function App() {
   const [state, setState] = useState(loadInitialState);
   const [theme, setTheme] = useState(loadInitialTheme);
-  const [activeTab, setActiveTab] = useState("cards"); // "cards" | "quests" | "flashcards"
+  const [activeTab, setActiveTab] = useState("cards");
   const [hideMeaning, setHideMeaning] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [installPromptEvent, setInstallPromptEvent] = useState(null);
@@ -230,7 +230,6 @@ export default function App() {
   return (
     <div className="theme-app min-h-dvh overflow-x-clip transition-colors duration-300">
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        {/* Header */}
         <header className="theme-elevated rounded-3xl border p-5 transition-colors duration-300 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -277,7 +276,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Progress bar XP menuju level berikutnya */}
           <div className="mt-5">
             <div className="theme-muted mb-1.5 flex justify-between text-xs">
               <span>Progress ke Level {levelInfo.level + 1}</span>
@@ -289,7 +287,6 @@ export default function App() {
           </div>
         </header>
 
-        {/* Notifikasi toast */}
         <AnimatePresence>
           {toastMessage && (
             <motion.div
@@ -305,7 +302,6 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        {/* Navigasi tab utama */}
         <nav className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
             <button
@@ -356,7 +352,6 @@ export default function App() {
           )}
         </nav>
 
-        {/* Konten tab aktif */}
         <main className="mt-6">
           <AnimatePresence mode="wait">
             {activeTab === "cards" && (

@@ -16,7 +16,13 @@ export default function KanjiPosterCard({ item, hideMeaning, onSpeak }) {
         meaningId: "komponen radikal",
         meaningEn: "radical component",
         romaji: "lihat kamus kanji",
-        kanjiExamples: [{ jp: item.kanji, romaji: item.romaji, meaning: `${item.meaningId} / ${item.meaningEn}` }],
+        kanjiExamples: [
+          {
+            jp: item.kanji,
+            romaji: item.romaji,
+            meaning: `${item.meaningId} / ${item.meaningEn}`,
+          },
+        ],
       }
     : null;
 
@@ -29,7 +35,6 @@ export default function KanjiPosterCard({ item, hideMeaning, onSpeak }) {
         </button>
       </div>
 
-      {/* Rumus Kanji Equation — klik radikal kiri/kanan untuk melihat romaji & kanji lain */}
       <div className="theme-elevated mt-4 rounded-2xl border px-4 py-5 text-center transition-colors duration-300">
         <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
           <button
@@ -65,10 +70,9 @@ export default function KanjiPosterCard({ item, hideMeaning, onSpeak }) {
 
         <p className="mt-3 text-sm font-medium">{item.story}</p>
 
-        {/* Panel detail radikal saat diklik */}
         {activeRadicalInfo && (
           <div className="theme-card mt-4 rounded-2xl border p-3.5 text-left text-xs">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-1">
               <span className="font-extrabold">
                 Komponen <span className="theme-accent-text text-base">{activeRadicalInfo.char}</span> — {activeRadicalInfo.meaningId} (<em>{activeRadicalInfo.meaningEn}</em>)
               </span>
@@ -86,7 +90,6 @@ export default function KanjiPosterCard({ item, hideMeaning, onSpeak }) {
         )}
       </div>
 
-      {/* Bacaan, arti ID/EN, kata turunan, & contoh kalimat */}
       <div className="mt-4 space-y-2 text-sm">
         <div className="theme-subtle flex items-baseline justify-between rounded-xl border px-3 py-2 transition-colors duration-300">
           <span className="theme-faint text-xs uppercase tracking-wide">Bacaan &amp; Romaji</span>

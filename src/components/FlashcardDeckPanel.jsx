@@ -11,7 +11,7 @@ export default function FlashcardDeckPanel({ kanjiList, kanjiStats, onRateFlashc
   const [isFlipped, setIsFlipped] = useState(false);
   const [directionMode, setDirectionMode] = useState("kanji-to-meaning");
   const [sessionReviewed, setSessionReviewed] = useState({});
-  const [slideDir, setSlideDir] = useState(1); // 1 = masuk dari kanan (next), -1 = masuk dari kiri (prev)
+  const [slideDir, setSlideDir] = useState(1);
 
   const wasDraggedRef = useRef(false);
 

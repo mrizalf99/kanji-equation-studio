@@ -69,7 +69,7 @@ html.dark {
 
 .flashcard-scene {
   perspective: 1400px;
-  touch-action: manipulation;
+  touch-action: pan-y;
 }
 
 .flashcard-inner {

@@ -135,7 +135,6 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
       }, 140);
     }
 
-    // Geser ke kiri -> soal berikutnya
     if (offset.x < -QUESTION_SWIPE_DISTANCE || velocity.x < -QUESTION_SWIPE_VELOCITY) {
       if (currentIndex < totalQuestions - 1) {
         goToQuestion(currentIndex + 1, 1);
@@ -143,7 +142,6 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
       return;
     }
 
-    // Geser ke kanan -> soal sebelumnya
     if (offset.x > QUESTION_SWIPE_DISTANCE || velocity.x > QUESTION_SWIPE_VELOCITY) {
       if (currentIndex > 0) {
         goToQuestion(currentIndex - 1, -1);
