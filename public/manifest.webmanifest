@@ -1,0 +1,32 @@
+{
+  "name": "Kanji Equation Studio · N5",
+  "short_name": "Kanji Equation",
+  "description": "Belajar Kanji N5 dengan rumus cerita radikal, romaji, arti ID & EN, misi harian, flashcard 3D, dan analisa otomatis.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F9F6F0",
+  "theme_color": "#F9F6F0",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
