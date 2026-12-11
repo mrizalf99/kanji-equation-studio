@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { triggerClickFeedback } from "../utils/tactileFeedback";
 
 const FLUID_EASE = [0.22, 1, 0.36, 1];
+const QUESTION_SWIPE_DISTANCE = 65;
+const QUESTION_SWIPE_VELOCITY = 420;
 
 function formatDuration(totalSeconds) {
   const mins = Math.floor(totalSeconds / 60);
@@ -20,8 +22,10 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
   const [curtainLabel, setCurtainLabel] = useState("");
   const [latestReport, setLatestReport] = useState(null);
   const [recoilQuestionId, setRecoilQuestionId] = useState(null);
+  const [stepDirection, setStepDirection] = useState(1);
 
   const arenaRef = useRef(null);
+  const wasDraggedRef = useRef(false);
 
   const activeQuest = quests.find((q) => q.id === activeQuestId) || quests[0];
   const questions = activeQuest.questions;
@@ -48,6 +52,13 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
     return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
   }, [isFullscreenMode, isTransitioning]);
 
+  const goToQuestion = (targetIdx, dir = 1) => {
+    if (targetIdx < 0 || targetIdx >= totalQuestions) return;
+    triggerClickFeedback({ tone: "tap" });
+    setStepDirection(dir);
+    setCurrentIndex(targetIdx);
+  };
+
   const enterFullscreenPractice = async (questId = activeQuestId, resetTimer = true) => {
     if (isTransitioning) return;
     triggerClickFeedback({ tone: "tap" });
@@ -56,6 +67,7 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
 
     setActiveQuestId(questId);
     setCurrentIndex(0);
+    setStepDirection(1);
     setLatestReport(null);
     if (resetTimer) {
       setAnswers({});
@@ -69,7 +81,7 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
         await arenaRef.current.requestFullscreen();
       }
     } catch {
-      // Di banyak browser HP, overlay fixed min-h-dvh tetap memberi tampilan layar penuh yang sama
+      // Tetap gunakan tampilan layar penuh terpusat di dalam viewport bila browser memblokir
     }
 
     setIsFullscreenMode(true);
@@ -99,6 +111,7 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
   };
 
   const handleChooseOption = (question, option) => {
+    if (wasDraggedRef.current) return;
     const isRight = option === question.answer;
     setAnswers((prev) => ({ ...prev, [question.id]: option }));
 
@@ -110,6 +123,31 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
       setTimeout(() => {
         setRecoilQuestionId((prev) => (prev === question.id ? null : prev));
       }, 260);
+    }
+  };
+
+  const handleQuestionDragEnd = (_, info) => {
+    const { offset, velocity } = info;
+    if (Math.abs(offset.x) > 8) {
+      wasDraggedRef.current = true;
+      setTimeout(() => {
+        wasDraggedRef.current = false;
+      }, 140);
+    }
+
+    // Geser ke kiri -> soal berikutnya
+    if (offset.x < -QUESTION_SWIPE_DISTANCE || velocity.x < -QUESTION_SWIPE_VELOCITY) {
+      if (currentIndex < totalQuestions - 1) {
+        goToQuestion(currentIndex + 1, 1);
+      }
+      return;
+    }
+
+    // Geser ke kanan -> soal sebelumnya
+    if (offset.x > QUESTION_SWIPE_DISTANCE || velocity.x > QUESTION_SWIPE_VELOCITY) {
+      if (currentIndex > 0) {
+        goToQuestion(currentIndex - 1, -1);
+      }
     }
   };
 
@@ -263,7 +301,6 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
           className="theme-app fixed inset-0 z-40 flex min-h-dvh w-full items-center justify-center overflow-y-auto px-3 py-5 sm:px-8 sm:py-8"
         >
           <div className="mx-auto my-auto flex w-full max-w-6xl flex-col justify-center gap-4 sm:gap-5">
-            {/* Bar atas */}
             <div className="theme-elevated flex items-center justify-between gap-2 rounded-2xl border px-4 py-3 sm:rounded-3xl sm:px-5 sm:py-4">
               <div className="min-w-0">
                 <div className="theme-accent-text text-[10px] font-bold uppercase tracking-wider sm:text-xs">MODE LATIHAN FULLSCREEN</div>
@@ -286,7 +323,6 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
               </div>
             </div>
 
-            {/* Progress bar */}
             <div className="space-y-1">
               <div className="theme-muted flex justify-between text-[11px] font-semibold sm:text-xs">
                 <span>
@@ -299,12 +335,11 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
               </div>
             </div>
 
-            {/* Bank Soal Kotak di Kiri (di HP menjadi baris kotak kompak di atas area soal) + Soal di Kanan */}
             <div className="grid items-center gap-4 lg:grid-cols-[250px_1fr] lg:gap-6">
               <aside className="theme-elevated rounded-2xl border p-3 sm:rounded-3xl sm:p-4">
                 <div className="flex items-center justify-between lg:block">
                   <div className="text-[11px] font-extrabold uppercase tracking-wider sm:text-xs">Bank Soal</div>
-                  <p className="theme-muted mt-0.5 hidden text-xs lg:block">Klik kotak nomor untuk berpindah soal.</p>
+                  <p className="theme-muted mt-0.5 hidden text-xs lg:block">Klik kotak nomor atau geser kartu soal.</p>
                 </div>
 
                 <div className="mt-2.5 grid grid-cols-5 gap-2 lg:mt-4 lg:grid-cols-3 lg:gap-2.5">
@@ -326,10 +361,7 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
                       <button
                         key={q.id}
                         type="button"
-                        onClick={() => {
-                          triggerClickFeedback({ tone: "tap" });
-                          setCurrentIndex(idx);
-                        }}
+                        onClick={() => goToQuestion(idx, idx >= currentIndex ? 1 : -1)}
                         className={`flex h-11 flex-col items-center justify-center rounded-xl border font-bold transition-colors duration-200 active:scale-[0.97] sm:h-14 sm:rounded-2xl ${boxStyle}`}
                       >
                         <span className="text-sm sm:text-base">{idx + 1}</span>
@@ -340,104 +372,106 @@ export default function DailyQuestsPanel({ quests, completedQuests, onCompleteQu
                 </div>
               </aside>
 
-              <AnimatePresence mode="wait">
-                <motion.section
-                  key={currentQuestion.id}
-                  initial={{ opacity: 0, x: 14 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -14 }}
-                  transition={{ duration: 0.24, ease: FLUID_EASE }}
-                  className={`theme-card flex flex-col justify-between rounded-2xl border p-4 sm:min-h-[400px] sm:rounded-3xl sm:p-8 ${recoilQuestionId === currentQuestion.id ? "soft-recoil" : ""}`}
-                >
-                  <div>
-                    <div className="theme-faint flex items-center justify-between text-xs font-bold sm:text-sm">
-                      <span>
-                        SOAL {currentIndex + 1} / {totalQuestions}
-                      </span>
-                      {hasAnsweredCurrent && <span className={isCurrentRight ? "text-emerald-500" : "theme-accent-text"}>{isCurrentRight ? "✓ Jawaban Benar" : "✕ Kurang Tepat"}</span>}
-                    </div>
+              <div className="overflow-hidden">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.section
+                    key={currentQuestion.id}
+                    initial={{ opacity: 0, x: stepDirection * 32 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: stepDirection * -32 }}
+                    transition={{ duration: 0.24, ease: FLUID_EASE }}
+                    drag="x"
+                    dragConstraints={{ left: 0, right: 0 }}
+                    dragElastic={0.35}
+                    dragSnapToOrigin
+                    onDragEnd={handleQuestionDragEnd}
+                    style={{ touchAction: "pan-y" }}
+                    className={`theme-card flex flex-col justify-between rounded-2xl border p-4 sm:min-h-[400px] sm:rounded-3xl sm:p-8 ${recoilQuestionId === currentQuestion.id ? "soft-recoil" : ""}`}
+                  >
+                    <div>
+                      <div className="theme-faint flex items-center justify-between text-xs font-bold sm:text-sm">
+                        <span>
+                          SOAL {currentIndex + 1} / {totalQuestions}
+                        </span>
+                        <span className="lg:hidden">Geser ← / → pindah soal</span>
+                        {hasAnsweredCurrent && <span className={isCurrentRight ? "text-emerald-500" : "theme-accent-text"}>{isCurrentRight ? "✓ Benar" : "✕ Kurang Tepat"}</span>}
+                      </div>
 
-                    {/* Font tidak terlalu besar di HP, besar di desktop */}
-                    <h3 className="mt-3 text-xl font-extrabold leading-snug sm:mt-5 sm:text-5xl sm:leading-tight">{currentQuestion.prompt}</h3>
+                      <h3 className="mt-3 text-xl font-extrabold leading-snug sm:mt-5 sm:text-5xl sm:leading-tight">{currentQuestion.prompt}</h3>
 
-                    <p className="theme-muted mt-2 text-xs font-medium sm:mt-4 sm:text-xl">Petunjuk: {currentQuestion.hint}</p>
+                      <p className="theme-muted mt-2 text-xs font-medium sm:mt-4 sm:text-xl">Petunjuk: {currentQuestion.hint}</p>
 
-                    <div className="mt-5 grid gap-2.5 sm:mt-8 sm:grid-cols-2 sm:gap-3.5">
-                      {currentQuestion.options.map((opt) => {
-                        const isSelectedOpt = pickedAnswer === opt;
-                        const isCorrectOpt = opt === currentQuestion.answer;
+                      <div className="mt-5 grid gap-2.5 sm:mt-8 sm:grid-cols-2 sm:gap-3.5">
+                        {currentQuestion.options.map((opt) => {
+                          const isSelectedOpt = pickedAnswer === opt;
+                          const isCorrectOpt = opt === currentQuestion.answer;
 
-                        let optStyle = "theme-surface hover:opacity-85";
-                        if (hasAnsweredCurrent) {
-                          if (isCorrectOpt) {
-                            optStyle = "border-emerald-600 bg-emerald-600 text-white";
-                          } else if (isSelectedOpt && !isCorrectOpt) {
-                            optStyle = "border-red-600 bg-red-600 text-white";
-                          } else {
-                            optStyle = "theme-subtle opacity-60";
+                          let optStyle = "theme-surface hover:opacity-85";
+                          if (hasAnsweredCurrent) {
+                            if (isCorrectOpt) {
+                              optStyle = "border-emerald-600 bg-emerald-600 text-white";
+                            } else if (isSelectedOpt && !isCorrectOpt) {
+                              optStyle = "border-red-600 bg-red-600 text-white";
+                            } else {
+                              optStyle = "theme-subtle opacity-60";
+                            }
                           }
-                        }
 
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            onClick={() => handleChooseOption(currentQuestion, opt)}
-                            className={`rounded-xl border px-4 py-3 text-left text-base font-bold transition-colors duration-200 active:scale-[0.98] sm:rounded-2xl sm:px-5 sm:py-4 sm:text-2xl ${optStyle}`}
-                          >
-                            {opt}
-                          </button>
-                        );
-                      })}
-                    </div>
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => handleChooseOption(currentQuestion, opt)}
+                              className={`rounded-xl border px-4 py-3 text-left text-base font-bold transition-colors duration-200 active:scale-[0.98] sm:rounded-2xl sm:px-5 sm:py-4 sm:text-2xl ${optStyle}`}
+                            >
+                              {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
 
-                    {hasAnsweredCurrent && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.22, ease: FLUID_EASE }}
-                        className={`mt-4 rounded-xl border p-3 text-xs leading-relaxed sm:mt-6 sm:rounded-2xl sm:p-4 sm:text-base ${isCurrentRight ? "theme-feedback-ok" : "theme-feedback-err"}`}
-                      >
-                        <span className="font-extrabold">{isCurrentRight ? "Tepat sekali! " : `Jawaban yang tepat: ${currentQuestion.answer}. `}</span>
-                        {currentQuestion.explanation}
-                      </motion.div>
-                    )}
-                  </div>
-
-                  <div className="theme-subtle mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 sm:mt-8 sm:gap-3 sm:rounded-2xl sm:p-4">
-                    <button
-                      type="button"
-                      disabled={currentIndex === 0}
-                      onClick={() => {
-                        triggerClickFeedback({ tone: "tap" });
-                        setCurrentIndex((prev) => Math.max(0, prev - 1));
-                      }}
-                      className="theme-surface rounded-xl border px-3 py-2 text-xs font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:rounded-2xl sm:px-4 sm:py-2.5 sm:text-sm"
-                    >
-                      ← Sebelumnya
-                    </button>
-
-                    <div className="flex items-center gap-2 sm:gap-3">
-                      {currentIndex < totalQuestions - 1 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            triggerClickFeedback({ tone: "tap" });
-                            setCurrentIndex((prev) => Math.min(totalQuestions - 1, prev + 1));
-                          }}
-                          className="theme-elevated rounded-xl border px-3 py-2 text-xs font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98] sm:rounded-2xl sm:px-4 sm:py-2.5 sm:text-sm"
+                      {hasAnsweredCurrent && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.22, ease: FLUID_EASE }}
+                          className={`mt-4 rounded-xl border p-3 text-xs leading-relaxed sm:mt-6 sm:rounded-2xl sm:p-4 sm:text-base ${isCurrentRight ? "theme-feedback-ok" : "theme-feedback-err"}`}
                         >
-                          Berikutnya →
-                        </button>
+                          <span className="font-extrabold">{isCurrentRight ? "Tepat sekali! " : `Jawaban yang tepat: ${currentQuestion.answer}. `}</span>
+                          {currentQuestion.explanation}
+                        </motion.div>
                       )}
-
-                      <button type="button" onClick={handleFinishQuest} className="theme-accent-btn rounded-xl px-4 py-2 text-xs font-bold transition-colors duration-200 active:scale-[0.98] sm:rounded-2xl sm:px-5 sm:py-2.5 sm:text-sm">
-                        Selesai &amp; Analisa
-                      </button>
                     </div>
-                  </div>
-                </motion.section>
-              </AnimatePresence>
+
+                    <div className="theme-subtle mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 sm:mt-8 sm:gap-3 sm:rounded-2xl sm:p-4">
+                      <button
+                        type="button"
+                        disabled={currentIndex === 0}
+                        onClick={() => goToQuestion(currentIndex - 1, -1)}
+                        className="theme-surface rounded-xl border px-3 py-2 text-xs font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:rounded-2xl sm:px-4 sm:py-2.5 sm:text-sm"
+                      >
+                        ← Sebelumnya
+                      </button>
+
+                      <div className="flex items-center gap-2 sm:gap-3">
+                        {currentIndex < totalQuestions - 1 && (
+                          <button
+                            type="button"
+                            onClick={() => goToQuestion(currentIndex + 1, 1)}
+                            className="theme-elevated rounded-xl border px-3 py-2 text-xs font-bold transition-colors duration-200 hover:opacity-85 active:scale-[0.98] sm:rounded-2xl sm:px-4 sm:py-2.5 sm:text-sm"
+                          >
+                            Berikutnya →
+                          </button>
+                        )}
+
+                        <button type="button" onClick={handleFinishQuest} className="theme-accent-btn rounded-xl px-4 py-2 text-xs font-bold transition-colors duration-200 active:scale-[0.98] sm:rounded-2xl sm:px-5 sm:py-2.5 sm:text-sm">
+                          Selesai &amp; Analisa
+                        </button>
+                      </div>
+                    </div>
+                  </motion.section>
+                </AnimatePresence>
+              </div>
             </div>
           </div>
         </motion.div>
