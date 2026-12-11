@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DailyQuestsPanel from "./components/DailyQuestsPanel";
 import FlashcardDeckPanel from "./components/FlashcardDeckPanel";
 import KanjiPosterCard from "./components/KanjiPosterCard";
@@ -81,10 +81,8 @@ export default function App() {
   const [installPromptEvent, setInstallPromptEvent] = useState(null);
   const [isInstalled, setIsInstalled] = useState(false);
 
-  const [dragOffsetX, setDragOffsetX] = useState(0);
-  const [isDraggingCard, setIsDraggingCard] = useState(false);
-  const [suppressFlip, setSuppressFlip] = useState(false);
-
+  const posterCardRef = useRef(null);
+  const suppressFlipRef = useRef(false);
   const toastTimerRef = useRef(null);
   const flipResetTimerRef = useRef(null);
   const posterIndexRef = useRef(posterIndex);
@@ -97,6 +95,8 @@ export default function App() {
     tracking: false,
     horizontalLocked: false,
   });
+
+  const totalPosters = DAILY_KANJI_SET.length;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -140,7 +140,9 @@ export default function App() {
     const onAppInstalled = () => {
       setInstallPromptEvent(null);
       setIsInstalled(true);
-      showToast("Kanji Equation Studio berhasil diinstal.");
+      setToastMessage("Kanji Equation Studio berhasil diinstal.");
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = setTimeout(() => setToastMessage(""), 2600);
     };
 
     if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) {
@@ -172,6 +174,32 @@ export default function App() {
       setToastMessage("");
     }, 2600);
   };
+
+  const resetCardTransform = useCallback((instant = false) => {
+    const el = posterCardRef.current;
+    if (!el) return;
+    el.style.transition = instant ? "none" : "transform 0.16s ease-out";
+    el.style.transform = "translate3d(0px, 0px, 0)";
+  }, []);
+
+  const goToPoster = useCallback(
+    (nextIdx) => {
+      if (totalPosters === 0) return;
+      triggerClickFeedback({ tone: "tap" });
+      gestureRef.current.tracking = false;
+      gestureRef.current.horizontalLocked = false;
+      gestureRef.current.lastDx = 0;
+      setIsPosterFlipped(false);
+      resetCardTransform(true);
+      setPosterIndex(((nextIdx % totalPosters) + totalPosters) % totalPosters);
+    },
+    [resetCardTransform, totalPosters],
+  );
+
+  const handleFlipPoster = useCallback(() => {
+    triggerClickFeedback({ tone: "tap" });
+    setIsPosterFlipped((prev) => !prev);
+  }, []);
 
   const handleInstallClick = async () => {
     if (!installPromptEvent) return;
@@ -235,27 +263,6 @@ export default function App() {
     });
   };
 
-  const totalPosters = DAILY_KANJI_SET.length;
-  const currentPosterItem = DAILY_KANJI_SET[posterIndex] || DAILY_KANJI_SET[0];
-  const prevPosterItem = DAILY_KANJI_SET[(posterIndex - 1 + totalPosters) % totalPosters];
-  const nextPosterItem = DAILY_KANJI_SET[(posterIndex + 1) % totalPosters];
-
-  const goToPoster = (nextIdx) => {
-    triggerClickFeedback({ tone: "tap" });
-    gestureRef.current.tracking = false;
-    gestureRef.current.horizontalLocked = false;
-    gestureRef.current.lastDx = 0;
-    setIsPosterFlipped(false);
-    setDragOffsetX(0);
-    setIsDraggingCard(false);
-    setPosterIndex((nextIdx + totalPosters) % totalPosters);
-  };
-
-  const handleFlipPoster = () => {
-    triggerClickFeedback({ tone: "tap" });
-    setIsPosterFlipped((prev) => !prev);
-  };
-
   useEffect(() => {
     if (activeTab !== "cards") return;
 
@@ -275,10 +282,12 @@ export default function App() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  }, [activeTab, goToPoster, handleFlipPoster]);
 
   useEffect(() => {
-    const handleWindowPointerMove = (e) => {
+    if (activeTab !== "cards") return;
+
+    const onPointerMove = (e) => {
       const g = gestureRef.current;
       if (!g.tracking) return;
 
@@ -289,22 +298,22 @@ export default function App() {
       if (!g.horizontalLocked) {
         if (Math.abs(dx) > CARD_HORIZONTAL_LOCK && Math.abs(dx) > Math.abs(dy) * 1.25) {
           g.horizontalLocked = true;
-          setIsDraggingCard(true);
         } else if (Math.abs(dy) > 18) {
           g.tracking = false;
           g.lastDx = 0;
-          setIsDraggingCard(false);
-          setDragOffsetX(0);
+          resetCardTransform(false);
           return;
         }
       }
 
-      if (g.horizontalLocked) {
-        setDragOffsetX(dx * 0.7);
+      if (g.horizontalLocked && posterCardRef.current) {
+        const clampedDx = dx * 0.7;
+        const tilt = Math.max(-5, Math.min(5, clampedDx * 0.025));
+        posterCardRef.current.style.transform = `translate3d(${clampedDx}px, 0px, 0) rotate(${tilt}deg)`;
       }
     };
 
-    const handleWindowPointerEnd = (e) => {
+    const onPointerEnd = (e) => {
       const g = gestureRef.current;
       if (!g.tracking) return;
 
@@ -316,9 +325,11 @@ export default function App() {
       g.lastDx = 0;
 
       if (wasHorizontal && Math.abs(finalDx) > CARD_HORIZONTAL_LOCK) {
-        setSuppressFlip(true);
+        suppressFlipRef.current = true;
         if (flipResetTimerRef.current) clearTimeout(flipResetTimerRef.current);
-        flipResetTimerRef.current = setTimeout(() => setSuppressFlip(false), 200);
+        flipResetTimerRef.current = setTimeout(() => {
+          suppressFlipRef.current = false;
+        }, 200);
       }
 
       if (finalDx < -CARD_SWIPE_DISTANCE) {
@@ -326,21 +337,20 @@ export default function App() {
       } else if (finalDx > CARD_SWIPE_DISTANCE) {
         goToPoster(posterIndexRef.current - 1);
       } else {
-        setIsDraggingCard(false);
-        setDragOffsetX(0);
+        resetCardTransform(false);
       }
     };
 
-    window.addEventListener("pointermove", handleWindowPointerMove);
-    window.addEventListener("pointerup", handleWindowPointerEnd);
-    window.addEventListener("pointercancel", handleWindowPointerEnd);
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerup", onPointerEnd);
+    window.addEventListener("pointercancel", onPointerEnd);
 
     return () => {
-      window.removeEventListener("pointermove", handleWindowPointerMove);
-      window.removeEventListener("pointerup", handleWindowPointerEnd);
-      window.removeEventListener("pointercancel", handleWindowPointerEnd);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerEnd);
+      window.removeEventListener("pointercancel", onPointerEnd);
     };
-  });
+  }, [activeTab, goToPoster, resetCardTransform]);
 
   const handleCardPointerDownCapture = (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -351,8 +361,14 @@ export default function App() {
       tracking: true,
       horizontalLocked: false,
     };
-    setIsDraggingCard(false);
+    if (posterCardRef.current) {
+      posterCardRef.current.style.transition = "none";
+    }
   };
+
+  const currentPosterItem = DAILY_KANJI_SET[posterIndex] || DAILY_KANJI_SET[0];
+  const prevPosterItem = totalPosters > 0 ? DAILY_KANJI_SET[(posterIndex - 1 + totalPosters) % totalPosters] : null;
+  const nextPosterItem = totalPosters > 0 ? DAILY_KANJI_SET[(posterIndex + 1) % totalPosters] : null;
 
   const completedCount = state.completedQuests.length;
   const totalQuests = DAILY_QUESTS.length;
@@ -531,6 +547,7 @@ export default function App() {
                 <div className="mx-auto max-w-2xl">
                   <div onPointerDownCapture={handleCardPointerDownCapture} className="swipe-card-stage overflow-x-clip px-0.5 py-1">
                     <KanjiPosterCard
+                      ref={posterCardRef}
                       item={currentPosterItem}
                       prevItem={prevPosterItem}
                       nextItem={nextPosterItem}
@@ -538,9 +555,7 @@ export default function App() {
                       onFlip={handleFlipPoster}
                       hideMeaning={hideMeaning}
                       onSpeak={handleSpeakJapanese}
-                      dragOffsetX={dragOffsetX}
-                      isDragging={isDraggingCard}
-                      suppressFlip={suppressFlip}
+                      suppressFlipRef={suppressFlipRef}
                     />
                   </div>
 
